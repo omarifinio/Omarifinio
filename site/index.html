@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Glaise 3D</title>
+<meta name="claude:search" content="Studio pour générer des images en rendu 3D à partir d'une phrase. On décrit un sujet, on choisit matière, lumière, angle et fond sur un petit personnage 3D animé en direct, puis on lance l'image, on la retouche et on la télécharge. Grand fond rose, boutons bleu cobalt, billes de matière. Générateur d'images IA, text to image 3D.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400;500;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffc6d6,#2b0b1b);--ink:light-dark(#2b0b1b,#ffe3ec);--field:light-dark(#fff,#451a30);--line:light-dark(#2b0b1b,#c98aa3);--act:light-dark(#2036e8,#a9b4ff);--on:light-dark(#fff,#14175c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Gabarito,"Trebuchet MS",sans-serif;overflow-x:clip}
+header,main,footer{max-width:1320px;margin:auto;padding-inline:max(16px,3vw)}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 20px;padding-block:14px}
+header b{font-size:24px;font-weight:800}
+h1,h2{font-weight:800;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,4vw,46px)}h2{font-size:clamp(28px,3vw,36px)}
+p{margin:0;max-width:65ch}small{font-size:14px}
+#studio{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(20px,3vw,44px);align-items:start}
+#stage{position:relative;height:min(760px,calc(100vh - 90px));min-height:440px;border-radius:32px;overflow:hidden;background:#7fa8ff}
+#stage canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:grab}
+#stage>img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:var(--field)}
+#cap{position:absolute;left:16px;right:16px;bottom:16px}
+#cap span{display:inline-block;background:#2b0b1b;color:#fff;border-radius:14px;padding:7px 13px;font-size:14px}
+form{display:grid;gap:20px}
+fieldset{border:0;margin:0;padding:0}legend,label.t{font-weight:700;font-size:17px;padding:0;margin-bottom:8px;display:block}
+textarea,input[type=text],select{width:100%;font:inherit;color:var(--ink);background:var(--field);border:2px solid var(--line);border-radius:16px;padding:12px 14px;min-height:48px}
+textarea{resize:vertical;min-height:104px;font-size:18px}
+button,.btn{font:inherit;font-weight:700;min-height:44px;padding:9px 16px;border-radius:14px;border:2px solid var(--line);background:var(--field);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+button:disabled{opacity:.55;cursor:default}
+.go{background:var(--act);border-color:var(--act);color:var(--on)}
+#go{min-height:60px;font-size:20px;border-radius:20px;width:100%}
+:focus-visible{outline:3px solid var(--act);outline-offset:3px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+#mat{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#mat button{flex-direction:column;gap:6px;padding:10px 4px;font-size:15px;border-color:transparent;background:none}
+#mat i{width:58px;height:58px;border-radius:50%;box-shadow:0 7px 0 -3px #2b0b1b33}
+[aria-pressed=true],#mat [aria-pressed=true]{border-color:var(--act);background:var(--field);box-shadow:inset 0 0 0 1px var(--act)}
+#bgs button{width:44px;padding:0;border-radius:50%}
+#bgs [aria-pressed=true]{box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--act)}
+#msg{padding:12px 16px;border-radius:16px;background:var(--ink);color:var(--bg);overflow-wrap:anywhere}#msg a{color:inherit}
+#acts{margin-top:12px}#edit{margin-top:14px;gap:8px}
+#gal{padding-block:clamp(40px,6vw,76px)}
+#gal>.row{justify-content:space-between;margin-bottom:18px}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:18px}
+#list article{display:grid;gap:6px;align-content:start}
+#list .pic{padding:0;border:0;border-radius:22px;overflow:hidden;aspect-ratio:1;width:100%}
+#list img{width:100%;height:100%;object-fit:cover}
+#list p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:15px}
+#none{border:2px dashed var(--line);border-radius:22px;padding:28px}
+footer{padding-block:0 32px}
+@media(max-width:820px){#studio{grid-template-columns:minmax(0,1fr)}#stage{height:min(100vw,440px);min-height:320px}}
+@media(max-width:420px){#mat i{width:48px;height:48px}#mat button{font-size:14px}}
+</style>
+</head>
+<body>
+<header><b>Glaise 3D</b><span id="cred" role="status">Crédits : connexion en cours</span></header>
+<main>
+<div id="studio">
+  <section aria-label="Scène">
+    <div id="stage"><img id="out" alt="" hidden><div id="cap"><span>Aperçu de la matière et de la lumière</span></div></div>
+    <div id="acts" class="row" hidden>
+      <button type="button" class="go" id="save" hidden>Télécharger</button>
+      <a class="btn" id="hd" target="_blank" rel="noopener">Ouvrir en pleine résolution</a>
+      <button type="button" id="back">Revenir à la scène</button>
+    </div>
+    <form id="edit" hidden>
+      <label class="t" for="etxt" style="margin:0">Retoucher cette image</label>
+      <input type="text" id="etxt" maxlength="500" placeholder="Ajoute un petit chapeau, garde le reste">
+      <button id="ego">Retoucher</button>
+    </form>
+  </section>
+  <form id="f">
+    <h1>Ton idée prend du volume</h1>
+    <div>
+      <label class="t" for="txt">Ton sujet</label>
+      <textarea id="txt" maxlength="450" placeholder="Un renard qui lit dans un fauteuil"></textarea>
+      <div class="row" style="margin-top:8px"><button type="button" id="idea">Donne-moi une idée</button><button type="button" id="copy">Copier le prompt complet</button></div>
+    </div>
+    <fieldset><legend>Matière</legend><div id="mat"></div></fieldset>
+    <fieldset><legend>Lumière</legend><div id="lum" class="row"></div></fieldset>
+    <fieldset><legend>Angle</legend><div id="cam" class="row"></div></fieldset>
+    <fieldset><legend>Fond</legend><div id="bgs" class="row"></div></fieldset>
+    <div class="two">
+      <div><label class="t" for="ratio">Format</label><select id="ratio"><option value="1:1">Carré 1:1</option><option value="4:3">Paysage 4:3</option><option value="3:4">Portrait 3:4</option><option value="16:9">Large 16:9</option><option value="9:16">Vertical 9:16</option></select></div>
+      <div><label class="t" for="model">Qualité</label><select id="model"><option value="z-image">Rapide, 1 crédit</option><option value="gpt-image-2.6">Détaillée, 3 crédits</option><option value="nano-banana-3">Maximale, 5 crédits</option></select></div>
+    </div>
+    <button class="go" id="go">Générer</button>
+    <div id="msg" role="status" hidden></div>
+  </form>
+</div>
+<section id="gal">
+  <div class="row"><h2>Tes images</h2><button type="button" id="imp">Récupérer mes dernières images</button></div>
+  <div id="list"></div>
+  <p id="none">Rien ici pour l'instant. Tes images s'enregistrent dans ce navigateur dès qu'elles sont prêtes.</p>
+</section>
+</main>
+<footer><small>Les images sont créées par ton connecteur « Nano banana 3 » et débitées sur ses crédits.</small></footer>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),SRV='Nano banana 3';
+const MAT={
+ argile:{n:'Argile',c:'radial-gradient(circle at 32% 28%,#ffd9a8,#e8894a 55%,#a34c1c)',p:'handmade modelling clay, soft fingerprints, matte surface, stop-motion look',m:{color:0xf0a060,roughness:.95},bump:.6},
+ verre:{n:'Verre',c:'radial-gradient(circle at 32% 28%,#fff,#a6ecf5 35%,#4fb4d6 75%,#d8fbff)',p:'thick translucent coloured glass, refraction, caustics, polished edges',m:{color:0xb8f2ff,roughness:.04,transmission:1,thickness:.35,ior:1.25}},
+ chrome:{n:'Chrome',c:'linear-gradient(160deg,#fff 12%,#8d95a5 42%,#23283a 52%,#cfd6e4 70%,#fff)',p:'liquid chrome metal, mirror reflections, smooth curves',m:{color:0xffffff,roughness:.05,metalness:1}},
+ peluche:{n:'Peluche',c:'repeating-conic-gradient(#ffffff40 0 4deg,#0000 4deg 9deg),radial-gradient(circle at 32% 28%,#ffe58c,#f4b526 60%,#b87708)',p:'fluffy plush toy, dense soft fur, visible stitching',m:{color:0xffc83d,roughness:1,sheen:1,sheenRoughness:.5,sheenColor:0xfff0b0},fur:1},
+ gonflable:{n:'Gonflable',c:'radial-gradient(circle at 34% 24%,#fff 0 9%,#ff8ad0 16%,#ec2f9b 65%,#96105f)',p:'inflatable glossy balloon vinyl, puffy seams, air-filled volume',m:{color:0xff4fae,roughness:.12,clearcoat:1,clearcoatRoughness:.03},puff:1.12},
+ jouet:{n:'Jouet',c:'radial-gradient(circle at 32% 28%,#8fb0ff,#2e55f0 55%,#142a99)',p:'collectible designer vinyl toy, satin plastic, clean moulded parts',m:{color:0x3f67ff,roughness:.42,clearcoat:.35}},
+ facettes:{n:'Facettes',c:'conic-gradient(from 20deg,#5fdcc0,#23a48b 60deg 110deg,#8af0d8 110deg 170deg,#17806c 170deg 250deg,#46c9ae 250deg 320deg,#5fdcc0)',p:'low poly geometry, crisp flat-shaded facets, faceted paper-like surfaces',m:{color:0x35c7a9,roughness:.7,flatShading:true},low:1},
+ bois:{n:'Bois',c:'repeating-radial-gradient(circle at 20% 15%,#d9a066 0 4px,#b97a3f 5px 8px)',p:'hand-carved polished wood, visible grain, small workshop craftsmanship',m:{color:0xffffff,roughness:.6},wood:1}};
+const LUM={
+ studio:{n:'Studio doux',p:'soft diffused studio lighting, gentle shadows',a:0xffffff,b:0xffffff,k:2.2,s:0xffffff},
+ couchant:{n:'Soleil couchant',p:'warm golden hour light, long soft shadows',a:0xffb066,b:0xff6f91,k:3,s:0xffa050},
+ neon:{n:'Néon',p:'magenta and cyan neon rim lighting, moody contrast',a:0xff2bd6,b:0x18e0ff,k:2.6,s:0xc04cff},
+ contre:{n:'Contre-jour',p:'strong backlight, glowing rim, dramatic silhouette',a:0xffffff,b:0x40507a,k:3.6,s:0xffffff,back:1}};
+const CAM={
+ trois:{n:'Trois quarts',p:'three-quarter view',v:[2.6,1.5,5.2]},
+ face:{n:'De face',p:'straight-on front view',v:[0,.5,6]},
+ haut:{n:'Plongée',p:'high angle view from above',v:[1.2,5,3.6]},
+ iso:{n:'Isométrique',p:'isometric camera, orthographic feeling',v:[4.2,4,4.2]},
+ macro:{n:'Gros plan',p:'close-up macro shot, shallow depth of field',v:[1,.9,3.3]}};
+const BG={corail:['Corail','#ff7f5c','coral'],bleu:['Bleu','#7fa8ff','periwinkle blue'],jaune:['Jaune','#ffd34d','sunny yellow'],menthe:['Menthe','#8fe3c4','mint'],blanc:['Blanc','#f4f1f2','clean white'],nuit:['Nuit','#231942','deep midnight violet']};
+const IDEAS=['Un renard qui lit dans un fauteuil','Une boulangerie minuscule dans une théière','Un astronaute qui arrose un cactus','Une baleine qui porte un village sur son dos','Un scooter chargé de fruits','Un dragon endormi sur une pile de livres','Une cabane perchée sur un champignon','Un robot cuisinier qui fait sauter des crêpes'];
+const COST={'z-image':1,'gpt-image-2.6':3,'nano-banana-3':5},EDIT={'z-image':['muse-image-2',3],'gpt-image-2.6':['gpt-image-2.6',5],'nano-banana-3':['nano-banana-3',5]};
+const KEY='glaise3d';
+let S={txt:IDEAS[0],mat:'argile',lum:'studio',cam:'trois',bg:'bleu',ratio:'1:1',model:'z-image'};
+const valid=o=>{if(!o)return;for(const [k,t] of [['mat',MAT],['lum',LUM],['cam',CAM],['bg',BG],['model',COST]])if(Object.hasOwn(t,o[k]))S[k]=o[k];
+ if(typeof o.txt=='string')S.txt=o.txt.slice(0,450);if([...$('ratio').options].some(x=>x.value===o.ratio))S.ratio=o.ratio};
+try{valid(JSON.parse(localStorage.getItem(KEY)))}catch{}
+let mcp=null,dl=null,busy=false,cur=null,scene3=null,items=[];
+
+const prompt3d=()=>`3D render of ${S.txt.trim()}. Material: ${MAT[S.mat].p}. Lighting: ${LUM[S.lum].p}. Camera: ${CAM[S.cam].p}. Seamless ${BG[S.bg][2]} background. Sculpted volume, physically based rendering, soft contact shadow, clean composition, no text, no watermark.`;
+const say=(t,url)=>{const m=$('msg');m.hidden=!t;m.textContent=t||'';if(url){const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener';a.textContent='Recharger des crédits';m.append(' ',a)}};
+const pick=(id,o,k,inner)=>{$(id).innerHTML=Object.entries(o).map(([key,v])=>`<button type="button" data-k="${key}">${inner(v)}</button>`).join('');
+ $(id).onclick=e=>{const b=e.target.closest('button');if(b){S[k]=b.dataset.k;show(null);sync()}}};
+pick('mat',MAT,'mat',v=>`<i style="background:${v.c}"></i>${v.n}`);
+pick('lum',LUM,'lum',v=>v.n);pick('cam',CAM,'cam',v=>v.n);pick('bgs',BG,'bg',()=>'');
+for(const b of $('bgs').children){const v=BG[b.dataset.k];b.style.background=v[1];b.title=v[0];b.setAttribute('aria-label',v[0])}
+function sync(){
+ for(const [id,k] of [['mat','mat'],['lum','lum'],['cam','cam'],['bgs','bg']])for(const b of $(id).children)b.setAttribute('aria-pressed',b.dataset.k===S[k]);
+ if($('txt').value!==S.txt)$('txt').value=S.txt;$('ratio').value=S.ratio;$('model').value=S.model;
+ const c=COST[S.model],e=EDIT[S.model][1];
+ $('go').textContent=busy?'Création en cours…':`Générer (${c} crédit${c>1?'s':''})`;$('go').disabled=busy;
+ $('ego').textContent=`Retoucher (${e} crédits)`;$('ego').disabled=busy;$('imp').disabled=busy;
+ $('stage').style.background=BG[S.bg][1];scene3?.();
+ try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}
+}
+$('txt').oninput=e=>{S.txt=e.target.value;sync()};
+$('ratio').onchange=e=>{S.ratio=e.target.value;sync()};$('model').onchange=e=>{S.model=e.target.value;sync()};
+$('idea').onclick=()=>{const l=IDEAS.filter(i=>i!==S.txt);S.txt=l[Math.floor(Math.random()*l.length)];sync()};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(prompt3d());say('Prompt copié.')}catch{say(prompt3d())}};
+
+/* Galerie locale (IndexedDB) */
+let dbp;const idb=()=>dbp??=new Promise((r,j)=>{const q=indexedDB.open(KEY,1);q.onupgradeneeded=()=>q.result.createObjectStore('img',{keyPath:'id'});q.onsuccess=()=>r(q.result);q.onerror=()=>j(q.error)});
+const store=async(mode,fn)=>{const d=await idb();return new Promise((r,j)=>{const t=d.transaction('img',mode),q=fn(t.objectStore('img'));t.oncomplete=()=>r(q.result);t.onerror=()=>j(t.error)})};
+const src=i=>i.src??=URL.createObjectURL(i.blob);
+async function add(i){items=[i,...items.filter(x=>x.id!==i.id)].sort((a,b)=>b.at-a.at);draw();
+ try{const {src,...raw}=i;await store('readwrite',s=>s.put(raw))}catch{say("Image prête, mais ce navigateur refuse de l'enregistrer. Télécharge-la avant de quitter.")}}
+function draw(){$('none').hidden=items.length>0;$('list').replaceChildren(...items.map(i=>{
+ const a=document.createElement('article'),b=document.createElement('button'),im=document.createElement('img'),p=document.createElement('p'),x=document.createElement('button');
+ b.type=x.type='button';b.className='pic';b.setAttribute('aria-label','Afficher : '+i.txt);im.src=src(i);im.alt='';b.append(im);p.textContent=i.txt;x.textContent='Retirer';
+ b.onclick=()=>{show(i);$('stage').scrollIntoView({block:'nearest'})};
+ x.onclick=async()=>{items=items.filter(y=>y!==i);if(cur===i)show(null);draw();try{await store('readwrite',s=>s.delete(i.id))}catch{}};
+ a.append(b,p,x);return a}))}
+function show(i){cur=i;$('out').hidden=!i;$('acts').hidden=!i;$('edit').hidden=!i?.url;$('cap').hidden=!!i;
+ if(i){$('out').src=src(i);$('out').alt=i.txt;$('hd').hidden=!i.url;if(i.url)$('hd').href=i.url;$('save').hidden=!dl}}
+$('back').onclick=()=>show(null);
+$('save').onclick=async()=>{if(!cur)return;try{const t=cur.blob.type;await dl.save({filename:'glaise-3d.'+(t.includes('png')?'png':t.includes('webp')?'webp':'jpg'),data:cur.blob})}catch(e){if(e?.code!=='declined')say("Le téléchargement n'a pas abouti. Utilise « Ouvrir en pleine résolution ».")}};
+
+/* Moteur : appels au connecteur, jamais relancés tout seuls quand ils coûtent des crédits */
+const parse=r=>{const t=(r.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('\n'),im=(r.content||[]).find(c=>c.type==='image');
+ const url=t.match(/https:\/\/[^\s)\]]+\.(?:png|jpe?g|webp)/i)?.[0],bare=t.replace(/https?:\/\/\S+/g,'');
+ return{t,im,url,id:bare.match(/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/i)?.[0]}};
+const blob=im=>{const b=atob(im.data),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new Blob([u],{type:im.mimeType||'image/jpeg'})};
+const call=(t,a)=>mcp.callTool(SRV,t,a,{cache:false}),wait=ms=>new Promise(r=>setTimeout(r,ms));
+function fail(e){const m=String(e?.message||'');
+ if(e?.code==='tool_error'){const low=/credit/i.test(m);return say(low?'Pas assez de crédits pour cette image. Choisis une qualité moins chère ou recharge.':'Le moteur a refusé : '+m.replace(/https?:\/\/\S+/g,'').slice(0,300),low&&'https://claudeimagine.com/pricing')}
+ const T={needs_reauth:'Reconnecte « Nano banana 3 » dans Réglages, Connecteurs, puis relance.',server_not_connected:"Le connecteur « Nano banana 3 » n'est pas relié à ce compte. Ajoute-le dans Réglages, Connecteurs.",selection_required:'Choisis quel connecteur utiliser, puis relance.',approval_required:"La création attend ton autorisation. Relance et accepte la demande.",not_in_manifest:"Le connecteur n'est pas autorisé pour cette page.",blocked_by_policy:"Cette action n'est pas disponible avec ton compte.",rate_limited:'Trop de demandes. Attends quelques secondes.',response_too_large:"L'image est trop lourde pour s'afficher ici. Elle reste sur ton compte claudeimagine.com."};
+ say(T[e?.code]||"La réponse n'est pas arrivée, mais l'image a peut-être été créée. Clique sur « Récupérer mes dernières images » avant de relancer, pour ne pas payer deux fois.")}
+async function credits(){try{const n=parse(await call('get_credits',{})).t.match(/credits:\s*(\d[\d,]*)/i)?.[1];$('cred').textContent=n?`Crédits restants : ${n}`:'Moteur connecté'}catch{$('cred').textContent='Crédits : non disponibles'}}
+async function run(tool,args,txt){
+ if(busy)return;if(!mcp)return say("Le moteur n'est pas disponible dans cette vue. Ouvre la page dans claude.ai avec le connecteur « Nano banana 3 », ou copie le prompt.");
+ busy=true;sync();const t0=Date.now(),tick=setInterval(()=>say(`Création en cours, ${Math.round((Date.now()-t0)/1000)} s`),1000);say('Création en cours');let done=null,err=null;
+ try{let r=parse(await call(tool,args));const id=r.id;
+  for(let n=0;!r.im&&id&&n<25;n++){if(n||!r.url)await wait(6000);r=parse(await call('check_generation',{task_id:id}))}
+  if(!r.im)throw{code:'no_image'};
+  done={id:id||String(Date.now()),url:r.url,blob:blob(r.im),txt,at:Date.now()};
+ }catch(e){err=e||{}}
+ clearInterval(tick);busy=false;sync();
+ if(done){say('');show(done);await add(done)}else fail(err);
+ credits();return !!done}
+$('f').onsubmit=e=>{e.preventDefault();if(!S.txt.trim()){say("Décris d'abord ton sujet.");return $('txt').focus()}
+ run('generate_image',{prompt:prompt3d(),model:S.model,aspect_ratio:S.ratio,max_credits:COST[S.model]},S.txt.trim())};
+$('edit').onsubmit=async e=>{e.preventDefault();const t=$('etxt').value.trim();if(!t||!cur?.url)return $('etxt').focus();const [model,max]=EDIT[S.model];
+ if(await run('edit_image',{prompt:t+'. Keep the same 3D render style, and everything else unchanged.',image_urls:[cur.url],model,max_credits:max},t))$('etxt').value=''};
+$('imp').onclick=async()=>{if(!mcp)return say("Le moteur n'est pas disponible dans cette vue.");busy=true;sync();say('Recherche de tes images');let n=0,err;
+ try{const r=parse(await call('list_generations',{type:'image',status:'success',limit:8}));
+  const rows=[...r.t.matchAll(/^([0-9a-f-]{36}) · .*?(\d{4}-\d\d-\d\d) (\d\d:\d\d) · "(.*)"\s*$/gmi)].filter(m=>!items.some(i=>i.id===m[1]));
+  for(const m of rows){const g=parse(await call('check_generation',{task_id:m[1]}));if(g.im){n++;await add({id:m[1],url:g.url,blob:blob(g.im),txt:m[4].replace(/^3D render of /,''),at:Date.parse(`${m[2]}T${m[3]}Z`)||0})}}
+ }catch(e){err=e||{}}
+ busy=false;sync();err?say("La récupération s'est arrêtée. Vérifie que le connecteur est relié, puis réessaie."):say(n?`${n} image${n>1?'s':''} récupérée${n>1?'s':''}.`:'Aucune nouvelle image à récupérer.')};
+
+/* Scène 3D */
+function stage(){
+ const T=window.THREE;if(!T)return;let R;try{R=new T.WebGLRenderer({antialias:true})}catch{return}
+ const el=$('stage');el.prepend(R.domElement);R.setPixelRatio(Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;
+ const sc=new T.Scene(),cam=new T.PerspectiveCamera(34,1,.1,50),pm=new T.PMREMGenerator(R),sun=new T.DirectionalLight(0xffffff,2);
+ sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.normalBias=.03;Object.assign(sun.shadow.camera,{left:-3,right:3,top:3,bottom:-3});sc.add(sun);
+ const floor=new T.Mesh(new T.PlaneGeometry(40,40),new T.ShadowMaterial({opacity:.28}));floor.rotation.x=-Math.PI/2;floor.position.y=-1.42;floor.receiveShadow=true;sc.add(floor);
+ const tex=(w,h,fn)=>{const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'));const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;return t};
+ const noise=tex(128,128,g=>{for(let i=0;i<2600;i++){const v=Math.random()*255|0;g.fillStyle=`rgba(${v},${v},${v},.5)`;g.fillRect(Math.random()*128,Math.random()*128,3,3)}});
+ const wood=tex(256,256,g=>{g.fillStyle='#c98b4f';g.fillRect(0,0,256,256);for(let y=0;y<256;y+=5){g.strokeStyle=`rgba(95,50,18,${.15+Math.random()*.4})`;g.lineWidth=1+Math.random()*2;g.beginPath();for(let x=0;x<=256;x+=8)g.lineTo(x,y+Math.sin(x/256*Math.PI*4)*4);g.stroke()}});wood.colorSpace=T.SRGBColorSpace;
+ const who=new T.Group();let key='',env;sc.add(who);const goal=new T.Vector3(...CAM[S.cam].v);cam.position.copy(goal);
+ function build(){const d=MAT[S.mat],lo=d.low,q=d.puff||1;who.traverse(o=>{o.geometry?.dispose();o.material?.dispose()});who.clear();
+  const m=new T.MeshPhysicalMaterial(d.m);if(d.bump){m.bumpMap=noise;m.bumpScale=d.bump}if(d.wood)m.map=wood;
+  const dark=new T.MeshPhysicalMaterial({color:0x1b0a14,roughness:.1,clearcoat:1}),white=new T.MeshBasicMaterial({color:0xffffff});
+  const put=(g,mat,p,s=[1,1,1],r=0)=>{const o=new T.Mesh(g,mat);o.position.set(...p);o.scale.set(...s);o.rotation.z=r;o.castShadow=true;who.add(o)};
+  const ball=(r,mat=m)=>new T.SphereGeometry(r,lo&&mat===m?7:48,lo&&mat===m?5:32),pill=(r,l)=>new T.CapsuleGeometry(r,l,lo?2:16,lo?8:40);
+  put(pill(.86*q,.55),m,[0,-.12,0]);
+  put(pill(.2*q,.42),m,[-.42,1.22,0],[1,1,1],.22);put(pill(.2*q,.42),m,[.42,1.22,0],[1,1,1],-.22);
+  put(pill(.19*q,.36),m,[-.98,-.2,.12],[1,1,1],-.6);put(pill(.19*q,.36),m,[.98,-.2,.12],[1,1,1],.6);
+  put(ball(.32*q),m,[-.4,-1.17,.22],[1,.75,1.25]);put(ball(.32*q),m,[.4,-1.17,.22],[1,.75,1.25]);
+  const z=.79*q+.03;for(const x of[-.29,.29]){put(ball(.115,dark),dark,[x,.36,z],[1,1.2,.5]);put(ball(.034,white),white,[x+.04,.42,z+.055])}
+  const smile=new T.Mesh(new T.TorusGeometry(.12,.027,10,24,Math.PI),dark);smile.position.set(0,.17,z+.045);smile.rotation.z=Math.PI;who.add(smile);
+  if(d.fur){const N=6500,g=new T.ConeGeometry(.013,.15,4);g.translate(0,.06,0);const f=new T.InstancedMesh(g,m,N),o=new T.Object3D(),up=new T.Vector3(0,1,0),n=new T.Vector3(),c=new T.Color();
+   for(let i=0;i<N;i++){const h=(Math.random()*2-1)*1.135,a=Math.random()*6.283,cy=Math.max(-.275,Math.min(.275,h)),u=(h-cy)/.86,s=Math.sqrt(1-u*u);n.set(s*Math.cos(a),u,s*Math.sin(a));
+    o.position.copy(n).multiplyScalar(.85);o.position.y+=cy-.12;const p=o.position;
+    o.scale.setScalar(p.z>.6&&p.y>-.02&&p.y<.58&&Math.abs(p.x)<.46?.001:.7+Math.random()*.6);
+    n.x+=(Math.random()-.5)*.7;n.y+=(Math.random()-.5)*.7-.2;n.normalize();o.quaternion.setFromUnitVectors(up,n);o.updateMatrix();f.setMatrixAt(i,o.matrix);f.setColorAt(i,c.setHSL(.12,1,.55+Math.random()*.3))}who.add(f)}}
+ function light(){const l=LUM[S.lum],e=new T.Scene(),dim=S.lum==='neon'||l.back;e.background=new T.Color(BG[S.bg][1]).multiplyScalar(dim?.25:.6);
+  const pane=(c,k,p,w,h)=>{const o=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({color:new T.Color(c).multiplyScalar(k),side:2}));o.position.set(...p);o.lookAt(0,0,0);e.add(o)};
+  pane(l.a,3,[-5,4,l.back?-4:4],4,4);pane(l.b,2.5,[6,2,l.back?-4:1],3,6);pane(0xffffff,l.back?.6:1.2,[0,7,0],5,3);if(S.mat==='chrome'){pane(0x10121c,1,[0,-5,0],16,16);pane(0x10121c,1,[0,.2,8],14,1.1);pane(0x10121c,1,[8,-.5,0],14,1.6);pane(0xffffff,2,[3,3.5,7],5,2)}
+  env?.dispose();env=pm.fromScene(e,.03);sc.environment=env.texture;sc.background=new T.Color(BG[S.bg][1]);sun.color.set(l.s);sun.intensity=l.k*.7;sun.position.set(l.back?2:-3,5,l.back?-4:4)}
+ const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,cv=R.domElement;let rot=0,drag=null;
+ cv.onpointerdown=e=>{drag=e.clientX;cv.setPointerCapture(e.pointerId)};cv.onpointermove=e=>{if(drag!==null){rot+=(e.clientX-drag)*.01;drag=e.clientX}};cv.onpointerup=cv.onpointercancel=()=>drag=null;
+ const ro=new ResizeObserver(()=>{const w=el.clientWidth,h=el.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.fov=w/h<.9?42:36;cam.updateProjectionMatrix()});ro.observe(el);
+ scene3=()=>{const k=[S.mat,S.lum,S.bg].join();if(k!==key){if(key.split(',')[0]!==S.mat)build();light();key=k}goal.set(...CAM[S.cam].v)};scene3();
+ let seen=true;const io=new IntersectionObserver(e=>seen=e.at(-1).isIntersecting);io.observe(el);
+ R.setAnimationLoop(t=>{if(!seen||cur)return;calm?cam.position.copy(goal):cam.position.lerp(goal,.08);cam.lookAt(0,S.cam==='macro'?.3:.05,0);who.rotation.y=rot+(calm?0:Math.sin(t/1800)*.28);who.position.y=calm?0:Math.abs(Math.sin(t/900))*.05;R.render(sc,cam)});
+}
+sync();try{stage()}catch(e){console.error(e)}
+store('readonly',s=>s.getAll()).then(l=>{items=[...items,...l.filter(x=>!items.some(i=>i.id===x.id))].sort((a,b)=>b.at-a.at);draw()}).catch(()=>{});
+const C=window.claude;C?.hot?.snapshot?.(()=>({S,e:$('etxt').value}));C?.hot?.ready?.(d=>{if(d?.S){valid(d.S);$('etxt').value=d.e||'';sync()}});
+const off=()=>$('cred').textContent='Mode aperçu, moteur non connecté';
+C?.use?C.use('mcp').then(m=>{mcp=m;m?credits():off()}).catch(off):off();
+C?.use?.('downloads').then(d=>{dl=d;if(cur)$('save').hidden=!d}).catch(()=>{});
+}
+</script>
+</body>
+</html>
